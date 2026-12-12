@@ -140,6 +140,7 @@ endfunction
 nnoremap : <esc>:call UseF4()<cr>
 
 " Plugins
+let g:plug_threads = 4
 call plug#begin('~/.vim/plugged')
 Plug '~/.fzf'
 Plug 'junegunn/fzf.vim'
@@ -209,7 +210,7 @@ Plug 'vim-airline/vim-airline-themes'
 Plug 'lifepillar/vim-solarized8'
 " {{{
   set background=light
-  autocmd vimenter * ++nested colorscheme solarized8_flat
+  autocmd vimenter * ++nested silent! colorscheme solarized8_flat
   if has("nvim")
     set fillchars+=vert:\|
   endif
@@ -297,7 +298,7 @@ Plug 'neoclide/coc.nvim', {'branch': 'release'}
   endfunction
 
   " Highlight the symbol and its references when holding the cursor.
-  autocmd CursorHold * silent call CocActionAsync('highlight')
+  autocmd CursorHold * if exists('*CocActionAsync') | silent call CocActionAsync('highlight') | endif
 
   " Symbol renaming.
   nmap <leader>rn <Plug>(coc-rename)
@@ -345,11 +346,6 @@ Plug 'neoclide/coc.nvim', {'branch': 'release'}
 
   " Add `:OR` command for organize imports of the current buffer.
   command! -nargs=0 OR   :call     CocAction('runCommand', 'editor.action.organizeImport')
-
-  " Add (Neo)Vim's native statusline support.
-  " NOTE: Please see `:h coc-status` for integrations with external plugins that
-  " provide custom statusline: lightline.vim, vim-airline.
-  set statusline^=%{coc#status()}%{get(b:,'coc_current_function','')}
 
   " Mappings using CoCList:
   " Show all diagnostics.
@@ -444,7 +440,7 @@ Plug 'rhysd/git-messenger.vim'
 Plug 'jabirali/vim-tmux-yank'
 Plug '~/dotfiles/vim-cmake'
 call plug#end()
-runtime macros/sandwich/keymap/surround.vim
+silent! runtime macros/sandwich/keymap/surround.vim
 
 "autocmd FileType c,h autocmd BufWritePre <buffer> :%s/\s\+$//e
 set list listchars=tab:»·,trail:·
@@ -477,4 +473,13 @@ if maparg('<C-K>', 'n') ==# ''
   nnoremap <silent> <C-K> :nohlsearch<C-R>=has('diff')?'<Bar>diffupdate':''<CR><CR><C-L>
 endif
 
-lua require("hlargs").setup()
+if has("nvim")
+  lua << EOF
+  if pcall(require, "nvim-treesitter.parsers") then
+    local ok, hlargs = pcall(require, "hlargs")
+    if ok then
+      hlargs.setup()
+    end
+  end
+EOF
+endif
