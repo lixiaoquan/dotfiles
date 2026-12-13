@@ -111,7 +111,7 @@ source $HOME/dotfiles/common
 # Auto-attach tmux on SSH login (fast) if any session exists; skip inside tmux
 if [ -z "$TMUX" ] && [ -n "$SSH_TTY" ] && command -v tmux >/dev/null 2>&1; then
   if tmux ls >/dev/null 2>&1; then
-    tmux attach -d
+    tmux attach
   fi
 fi
 
