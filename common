@@ -87,6 +87,10 @@ export EDITOR=vim
 
 export XDG_CONFIG_HOME=$HOME/dotfiles/config
 
+if [ -r "$XDG_CONFIG_HOME/skillshare/.env" ]; then
+  source "$XDG_CONFIG_HOME/skillshare/.env"
+fi
+
 # Termius supports 24-bit color, but SSH only propagates TERM.
 if [ -n "${SSH_TTY:-}" ] && [ -z "${COLORTERM:-}" ]; then
   case "${TERM:-}" in
