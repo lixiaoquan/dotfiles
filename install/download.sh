@@ -12,6 +12,8 @@ fi
 cd
 mkdir -p packages
 cd packages
+wget -c https://${github}/runkids/skillshare/releases/download/v0.38.6/skillshare_0.38.6_linux_amd64.tar.gz
+wget -c https://${github}/runkids/skillshare/releases/download/v0.38.6/skillshare_0.38.6_linux_arm64.tar.gz
 wget -c https://${github}/rtk-ai/rtk/releases/download/v0.36.0/rtk-x86_64-unknown-linux-musl.tar.gz
 wget -c https://${github}/direnv/direnv/releases/download/v2.37.1/direnv.linux-amd64
 wget -c https://${github}/romkatv/zsh-bin/releases/download/v6.1.1/zsh-5.8-linux-x86_64.tar.gz

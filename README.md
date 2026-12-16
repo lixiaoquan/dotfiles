@@ -18,6 +18,7 @@ install/node.sh
 install/vim.dev.sh
 install/lazygit.sh
 install/clangd.sh
+install/skillshare.sh  # Offline CLI install from ~/packages (Linux amd64/arm64)
 ...
 ```
 
