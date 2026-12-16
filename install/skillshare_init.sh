@@ -7,14 +7,34 @@ remote="${SKILLSHARE_REMOTE:-ssh://git@ext-gitlab.denglin.com:23/xiaoquan.li/ai-
 export PATH="$HOME/.local/bin:$PATH"
 cd "$HOME"
 
-# Only bootstrap a new machine. Keep the existing checkout and local targets.
-if [[ ! -f "$root/config.yaml" ]]; then
-  skillshare init --git-root root --remote "$remote" --targets claude,universal \
-    --no-copy --no-skill </dev/null
+# Clone explicitly because Skillshare can detect the enclosing dotfiles repository.
+if [[ ! -e "$root/.git" ]]; then
+  mkdir -p "$XDG_CONFIG_HOME"
+  bootstrap=$(mktemp -d "$XDG_CONFIG_HOME/.skillshare-bootstrap.XXXXXX")
+  git clone -- "$remote" "$bootstrap/checkout"
+  if [[ ! -f "$bootstrap/checkout/extras/memory/INDEX.md" ]]; then
+    echo "Missing memory index in checkout at $bootstrap/checkout" >&2
+    exit 1
+  fi
+  if [[ -f "$root/config.yaml" && ! -e "$bootstrap/checkout/config.yaml" ]]; then
+    cp -p -- "$root/config.yaml" "$bootstrap/checkout/config.yaml"
+  fi
+  if [[ -e "$root" || -L "$root" ]]; then
+    mv -T -- "$root" "$bootstrap/previous"
+    echo "Backed up existing Skillshare files to $bootstrap/previous"
+  fi
+  mv -T -- "$bootstrap/checkout" "$root"
+  if [[ ! -e "$bootstrap/previous" && ! -L "$bootstrap/previous" ]]; then
+    rmdir -- "$bootstrap"
+  fi
 fi
-if [[ ! -d "$root/.git" || ! -f "$root/extras/memory/INDEX.md" ]]; then
+if [[ ! -e "$root/.git" || ! -f "$root/extras/memory/INDEX.md" ]]; then
   echo "Missing ai-config checkout or memory index in $root. Check the remote and Git checkout." >&2
   exit 1
+fi
+if [[ ! -f "$root/config.yaml" ]]; then
+  skillshare init --git-root root --git --targets claude,universal \
+    --no-copy --no-skill </dev/null
 fi
 
 skillshare extras memory init -g
