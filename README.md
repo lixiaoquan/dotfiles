@@ -28,14 +28,23 @@ install\ahk.ps1   # AutoHotkey v2 portable + .ahk association, runs ahk\hotkeys.
 ```
 
 ## Initialize Skillshare
-After installing the CLI, run once on a new machine with SSH access to ext-gitlab.
-Use `--git-root root` because the repository tracks both `skills/` and `mcp.yaml`.
+After installing the CLI, run this with SSH access to ext-gitlab.
 
 ```bash
 export XDG_CONFIG_HOME="$HOME/dotfiles/config"
-skillshare init --git-root root --remote ssh://git@ext-gitlab.denglin.com:23/xiaoquan.li/ai-config.git
-skillshare status
+install/skillshare_init.sh
 ```
+
+On first setup the script initializes the full ai-config repository from
+`ssh://git@ext-gitlab.denglin.com:23/xiaoquan.li/ai-config.git` with Claude and
+universal skill targets. Set `SKILLSHARE_REMOTE` to override the URL.
+
+Reruns use the local checkout and existing targets. To fetch published updates,
+run `git -C "$XDG_CONFIG_HOME/skillshare" pull --ff-only` before rerunning the script.
+The script syncs skills and adds passive memory guidance to Codex's
+`~/.codex/AGENTS.md` and Claude Code's `~/.claude/CLAUDE.md`. Start a new session
+to pick up the instructions. Both tools read `extras/memory/INDEX.md` directly.
+Link new notes from that index. No additional sync is needed for local note edits.
 
 ## Troubleshooting
 ### Build zsh with error about cur_term
