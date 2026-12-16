@@ -27,10 +27,14 @@ install/skillshare.sh  # Offline CLI install from ~/packages (Linux amd64/arm64)
 install\ahk.ps1   # AutoHotkey v2 portable + .ahk association, runs ahk\hotkeys.ahk
 ```
 
-## Install skills
+## Initialize Skillshare
+After installing the CLI, run once on a new machine with SSH access to ext-gitlab.
+Use `--git-root root` because the repository tracks both `skills/` and `mcp.yaml`.
+
 ```bash
-cd ~/.claude
-ln -s ~/dotfiles/skills .
+export XDG_CONFIG_HOME="$HOME/dotfiles/config"
+skillshare init --git-root root --remote ssh://git@ext-gitlab.denglin.com:23/xiaoquan.li/ai-config.git
+skillshare status
 ```
 
 ## Troubleshooting
