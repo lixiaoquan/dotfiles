@@ -1,0 +1,3 @@
+# Disable color scheme so ncdu follows the terminal's default colors
+# Available options: off, dark, dark-bg
+--color off
