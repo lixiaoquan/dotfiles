@@ -108,6 +108,9 @@ source $HOME/dotfiles/common
 [ -f ~/.fzf.bash ] && source ~/.fzf.bash
 
 
+# Only run interactive session handoffs (tmux / zsh) in a real TTY without `-c`
+[[ -t 0 && -t 1 && -z "${BASH_EXECUTION_STRING:-}" ]] || return
+
 # Auto-attach tmux on SSH login (fast) if any session exists; skip inside tmux
 if [ -z "$TMUX" ] && [ -n "$SSH_TTY" ] && command -v tmux >/dev/null 2>&1; then
   if tmux ls >/dev/null 2>&1; then
