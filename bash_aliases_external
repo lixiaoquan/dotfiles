@@ -38,3 +38,14 @@ alias disable_proxy='unset https_proxy && unset http_proxy'
 
 export PIP_CONFIG_FILE=${HOME}/dotfiles/pip/pip.conf.external
 export UV_CONFIG_FILE=${HOME}/dotfiles/uv/uv.toml.external
+
+agy() {
+  (
+    set -a
+    source "$HOME/.codex/.env"
+    set +a
+    export http_proxy="$HTTP_PROXY"
+    export https_proxy="$HTTPS_PROXY"
+    exec "$HOME/.local/bin/agy" "$@"
+  )
+}
