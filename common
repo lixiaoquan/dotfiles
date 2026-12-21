@@ -1,7 +1,8 @@
 source ${HOME}/dotfiles/check_network_environment
 
 # Get current machine's IP address
-current_ip=$(hostname -I | awk '{print $1}' 2>/dev/null || ip route get 1 2>/dev/null | awk '{print $7}' | head -n1)
+current_ip=$(hostname -I 2>/dev/null)
+current_ip=${current_ip%%[[:space:]]*}
 
 # Set locale for proper UTF-8 support only for specific IP
 if [ "$current_ip" = "10.28.31.80" ]; then
@@ -29,7 +30,7 @@ if [ -n "$ZSH_VERSION" ]; then
    HOSTNAME="$HOST"
 fi
 
-if is_internal_network; then
+if is_internal_network "$current_ip"; then
   if [ -f ~/.bash_aliases_internal ]; then
     . ~/.bash_aliases_internal
   fi
@@ -46,7 +47,10 @@ add_to_path_if_exists "$HOME/bin"
 
 add_to_path_if_exists "/usr/local/cuda/bin"
 
-arch=$(uname -m)
+case "${ZSH_VERSION:+$MACHTYPE}" in
+  x86_64|aarch64) arch=$MACHTYPE ;;
+  *) arch=$(uname -m) ;;
+esac
 
 local_root="$HOME/local"
 
@@ -109,9 +113,14 @@ case "$OSTYPE" in
     ;;
 esac
 
-# Remove duplicate
-PATH="$(perl -e 'print join(":", grep { not $seen{$_}++ } split(/:/, $ENV{PATH}))')"
-LD_LIBRARY_PATH="$(perl -e 'print join(":", grep { not $seen{$_}++ } split(/:/, $ENV{LD_LIBRARY_PATH}))')"
+# Deduplicate in order without starting Perl in zsh.
+if [ -n "${ZSH_VERSION:-}" ]; then
+  path=("${(@u)path}")
+  LD_LIBRARY_PATH="${(j.:.)${(@u)${(@s.:.)LD_LIBRARY_PATH}}}"
+else
+  PATH="$(perl -e 'print join(":", grep { not $seen{$_}++ } split(/:/, $ENV{PATH}))')"
+  LD_LIBRARY_PATH="$(perl -e 'print join(":", grep { not $seen{$_}++ } split(/:/, $ENV{LD_LIBRARY_PATH}))')"
+fi
 
 # Set uv cache directory if /LocalRun/${USER} exists
 if [ -d "/LocalRun/${USER}" ]; then

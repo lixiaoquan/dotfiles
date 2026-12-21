@@ -4,16 +4,19 @@ is_internal_network() {
     # Get current IP address (try multiple methods for compatibility)
     local ip=""
     
-    # Method 1: Using ip command (common in Linux systems)
-    if command -v ip &>/dev/null; then
-        ip=$(ip route get 8.8.8.8 2>/dev/null | grep -oP 'src \K\S+' | head -1)
+    # Prefer the route's source address on multi-interface hosts.
+    local route
+    if route=$(ip route get 8.8.8.8 2>/dev/null) && [[ $route == *" src "* ]]; then
+        ip=${route#*" src "}
+        ip=${ip%%[[:space:]]*}
     fi
-    
-    # Method 2: Using hostname command (if method 1 fails)
-    if [ -z "$ip" ] && command -v hostname &>/dev/null; then
-        ip=$(hostname -I 2>/dev/null | awk '{print $1}')
+
+    # common already queried hostname for the locale. Other callers may omit it.
+    if [ -z "$ip" ]; then
+        ip=${1:-$(hostname -I 2>/dev/null)}
+        ip=${ip%%[[:space:]]*}
     fi
-    
+
     # Method 3: Using ifconfig command (for older systems)
     if [ -z "$ip" ] && command -v ifconfig &>/dev/null; then
         ip=$(ifconfig | grep -Eo 'inet (addr:)?([0-9]*\.){3}[0-9]*' | grep -Eo '([0-9]*\.){3}[0-9]*' | grep -v '127.0.0.1' | head -1)

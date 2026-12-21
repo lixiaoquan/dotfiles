@@ -134,8 +134,40 @@ alias -s txt="vim"
 
 source $HOME/dotfiles/common
 
-# lines added by tools
-[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+# Cache generated hooks. Rebuild when the executable changes, even if an
+# installer preserved its modification time.
+_source_zsh_hook() {
+  local exe=$commands[$1] dir=${XDG_CACHE_HOME:-$HOME/.cache}/zsh-hooks
+  local cache=$dir/$1.zsh key header tmp script
+  local -A info
+  [[ -n $exe ]] || return 1
+  if zmodload -F zsh/stat b:zstat && zstat -H info "$exe"; then
+    key="# $exe $info[inode] $info[ctime] $info[mtime] $info[size]"
+    if [[ -r $cache ]] && IFS= read -r header < "$cache" && [[ $header == "$key" ]]; then
+      source "$cache"
+      return
+    fi
+  fi
+
+  script=$("$exe" "${@:2}") || return 1
+  [[ -n $script ]] || return 1
+  if [[ -n $key ]] && mkdir -p -m 700 "$dir" && tmp=$(mktemp "$cache.XXXXXXXX"); then
+    print -rl -- "$key" "$script" > "$tmp" && mv -f "$tmp" "$cache" || rm -f "$tmp"
+  fi
+  eval "$script"
+}
+
+# Keep the installer's PATH setup and support older, file-based fzf setups.
+if [[ -r ~/.fzf.zsh ]]; then
+  _fzf_setup=$(<~/.fzf.zsh)
+  if [[ $_fzf_setup == *$'\nsource <(fzf --zsh)' ]]; then
+    eval "${_fzf_setup%$'\nsource <(fzf --zsh)'}"
+    _source_zsh_hook fzf --zsh
+  else
+    source ~/.fzf.zsh
+  fi
+  unset _fzf_setup
+fi
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
@@ -164,4 +196,5 @@ fi
 
 # direnv
 export DIRENV_LOG_FORMAT=""
-(( $+commands[direnv] )) && eval "$(direnv hook zsh)"
+(( $+commands[direnv] )) && _source_zsh_hook direnv hook zsh
+unfunction _source_zsh_hook
