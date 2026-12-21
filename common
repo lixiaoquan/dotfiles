@@ -30,6 +30,11 @@ if [ -n "$ZSH_VERSION" ]; then
    HOSTNAME="$HOST"
 fi
 
+# Use GitHub directly on this host unless the caller selected a Git config.
+if [ "$HOSTNAME" = "denglinai-Rack-Server" ] && [ -z "${GIT_CONFIG_GLOBAL+x}" ]; then
+  export GIT_CONFIG_GLOBAL="$dotfiles_dir/gitconfig-direct"
+fi
+
 if is_internal_network "$current_ip"; then
   if [ -f ~/.bash_aliases_internal ]; then
     . ~/.bash_aliases_internal

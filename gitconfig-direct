@@ -1,0 +1,3 @@
+[include]
+  path = gitconfig-email-github-direct
+  path = gitconfig-common
