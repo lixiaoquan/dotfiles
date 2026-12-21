@@ -8,6 +8,34 @@ case $- in
       *) return;;
 esac
 
+# make less more friendly for non-text input files, see lesspipe(1)
+[ -x /usr/bin/lesspipe ] && eval "$(SHELL=/bin/sh lesspipe)"
+
+# Terminal settings survive exec.
+stty -ixon
+
+# Hand off before loading Bash completion, common and fzf. zshrc loads its own.
+if [[ -t 0 && -t 1 && -z ${BASH_EXECUTION_STRING:-} ]]; then
+  _bashrc_handoff() {
+    local arch local_root zsh_path
+    arch=$(uname -m)
+    local_root="$HOME/${arch}_local"
+    [[ $arch == x86_64 ]] && local_root="$HOME/local"
+    # Find user-installed shells and tmux before common sets up PATH.
+    local PATH="$HOME/dotfiles/bin:$HOME/static_zsh/bin:$local_root/bin:$HOME/bin:$HOME/.local/bin:$PATH"
+
+    if [[ -z ${TMUX:-} && -n ${SSH_TTY:-} ]] && tmux ls >/dev/null 2>&1; then
+      tmux attach
+    fi
+
+    if [[ -z ${NO_ZSH:-} && $arch != sw_64 ]] && zsh_path=$(type -P zsh); then
+      SHELL="$zsh_path" exec "$zsh_path" -l
+    fi
+  }
+  _bashrc_handoff
+  unset -f _bashrc_handoff
+fi
+
 # don't put duplicate lines or lines starting with space in the history.
 # See bash(1) for more options
 HISTCONTROL=ignoreboth
@@ -26,9 +54,6 @@ shopt -s checkwinsize
 # If set, the pattern "**" used in a pathname expansion context will
 # match all files and zero or more directories and subdirectories.
 #shopt -s globstar
-
-# make less more friendly for non-text input files, see lesspipe(1)
-[ -x /usr/bin/lesspipe ] && eval "$(SHELL=/bin/sh lesspipe)"
 
 # set variable identifying the chroot you work in (used in the prompt below)
 if [ -z "${debian_chroot:-}" ] && [ -r /etc/debian_chroot ]; then
@@ -86,7 +111,6 @@ esac
 
 # Avoid Ctrl-s freeze console
 bind -r '\C-s'
-stty -ixon
 
 # enable programmable completion features (you don't need to enable
 # this, if it's already enabled in /etc/bash.bashrc and /etc/profile
@@ -106,22 +130,3 @@ fi
 source $HOME/dotfiles/common
 
 [ -f ~/.fzf.bash ] && source ~/.fzf.bash
-
-
-# Only run interactive session handoffs (tmux / zsh) in a real TTY without `-c`
-[[ -t 0 && -t 1 && -z "${BASH_EXECUTION_STRING:-}" ]] || return
-
-# Auto-attach tmux on SSH login (fast) if any session exists; skip inside tmux
-if [ -z "$TMUX" ] && [ -n "$SSH_TTY" ] && command -v tmux >/dev/null 2>&1; then
-  if tmux ls >/dev/null 2>&1; then
-    tmux attach
-  fi
-fi
-
-# Use NO_ZSH to control use bash or zsh
-if [ -z "$NO_ZSH" ]; then
-  # Use zsh by default, except sw_64
-  export SHELL=`which zsh 2> /dev/null`
-  arch=$(uname -m)
-  [ $arch != "sw_64" ] && [ -f "$SHELL" ] && exec "$SHELL" -l
-fi
